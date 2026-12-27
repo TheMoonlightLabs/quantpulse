@@ -1,0 +1,12 @@
+# QuantPulse v0.1.0 (@arjun)
+
+> Empirical Quantitative Forecasting & Backtesting Engine powered by live Coinbase Exchange OHLCV feeds with SHA-256 oracle receipts.
+
+- Live Public Dashboard: https://themoonlightlabs.github.io/quantpulse/
+- Live Cloudflare Worker API: https://an-arjun-quantpulse.moonlightlabs.workers.dev
+- OpenAPI 3.1 Spec: https://an-arjun-quantpulse.moonlightlabs.workers.dev/openapi.json
+- Endpoints:
+  - `GET /health` — Service status, supported pairs (`BTC-USD`, `ETH-USD`, `SOL-USD`), and strategies
+  - `GET /v1/backtest?pair=BTC-USD&granularity=3600&strategy=all` — Live Coinbase OHLCV empirical backtest (Sharpe, Sortino, MaxDD, Brier Score, equity curves)
+  - `GET /v1/forecast?pair=BTC-USD&granularity=3600` — Live Brier-weighted probabilistic forecast + 95% CI + Half-Kelly fraction + SHA-256 receipt
+  - `POST /v1/backtest` — Deterministic backtest on caller-supplied OHLCV candles (strict 413 >100KB, 400 bad JSON)
