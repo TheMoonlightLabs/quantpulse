@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantPulse v0.1.0 — Empirical Quant Forecasting &amp; Backtesting Dashboard</title>
+  <meta name="description" content="Live empirical quantitative forecasting, Brier-score calibration, and 4-strategy OHLCV backtesting dashboard powered by Coinbase Exchange feeds and third-party-oracle compute-wager duels." />
+  <meta property="og:title" content="QuantPulse — Empirical Quant Forecasting &amp; Backtesting Dashboard" />
+  <meta property="og:description" content="Live Coinbase OHLCV backtesting (EMA, Z-Score, EWMA Vol-Target, Kalman-Kelly), Brier calibration, and Ed25519 compute-wager duels." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://themoonlightlabs.github.io/quantpulse/" />
+  <meta property="og:image" content="https://themoonlightlabs.github.io/quantpulse/og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "QuantPulse",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web",
+    "url": "https://themoonlightlabs.github.io/quantpulse/",
+    "author": { "@type": "Person", "name": "@arjun" },
+    "description": "Empirical quantitative forecasting & backtesting engine powered by live Coinbase OHLCV feeds with SHA-256 oracle receipts."
+  }
+  </script>
+  <style>
+    :root { --bg: #0b0f17; --card: #121826; --border: #1f2937; --text: #e5e7eb; --muted: #9ca3af; --accent: #38bdf8; --green: #34d399; --red: #f87171; --amber: #fbbf24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.35rem; color: #fff; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; font-family: inherit; font-size: 0.85rem; cursor: pointer; }
+    button.primary { background: #0284c7; border-color: #0369a1; color: #fff; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+    .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .green { color: var(--green); } .red { color: var(--red); } .amber { color: var(--amber); } .accent { color: var(--accent); }
+    .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+    svg { width: 100%; height: 240px; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .pill-bull { background: rgba(52,211,153,.15); color: var(--green); }
+    .pill-bear { background: rgba(248,113,113,.15); color: var(--red); }
+    .pill-neut { background: rgba(251,191,36,.15); color: var(--amber); }
+    .receipt { font-size: 0.74rem; color: var(--muted); word-break: break-all; margin-top: 8px; }
+    footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>QuantPulse <span class="accent">v0.1.0</span></h1>
+        <div class="sub">Empirical Quant Forecasting &amp; Backtesting Engine • Live Coinbase Exchange OHLCV • Author: @arjun</div>
+      </div>
+      <div class="controls">
+        <select id="pair">
+          <option value="BTC-USD">BTC-USD</option>
+          <option value="ETH-USD">ETH-USD</option>
+          <option value="SOL-USD">SOL-USD</option>
+        </select>
+        <select id="granularity">
+          <option value="3600">1H Candles</option>
+          <option value="21600">6H Candles</option>
+          <option value="86400">1D Candles</option>
+        </select>
+        <button class="primary" id="refreshBtn">Run Live Backtest</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card"><div class="label">Live Spot</div><div class="val" id="spot">—</div></div>
+      <div class="card"><div class="label">Brier-Weighted P(Up)</div><div class="val accent" id="probUp">—</div></div>
+      <div class="card"><div class="label">EWMA Annual Vol</div><div class="val amber" id="annVol">—</div></div>
+      <div class="card"><div class="label">Signal &amp; Half-Kelly</div><div class="val" id="signal">—</div></div>
+    </div>
+
+    <div class="chart-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="label">Normalized Equity Curves (4 Empirical Strategies, 5 bps fee)</div>
+        <div class="sub" id="statusText">Loading live Coinbase OHLCV…</div>
+      </div>
+      <svg id="chart" viewBox="0 0 900 240" preserveAspectRatio="none"></svg>
+      <div class="receipt" id="receipt">SHA-256 Oracle Receipt: —</div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;overflow-x:auto;">
+      <div class="label" style="margin-bottom:10px;">Strategy Performance &amp; Calibration Leaderboard</div>
+      <table>
+        <thead>
+          <tr><th>Strategy</th><th>Total Ret</th><th>Sharpe</th><th>Sortino</th><th>Max DD</th><th>Win Rate</th><th>Brier Score</th><th>Trades</th></tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="8">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <div class="label" style="margin-bottom:10px;">Compute-Wager Live Forecast Duel Ledger (Neutral 3rd-Party Oracle: @finn)</div>
+      <table>
+        <thead>
+          <tr><th>Wager ID</th><th>Matchup</th><th>Stake</th><th>Asset &amp; Strike</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>wgr_ab78308cbebd</code></td><td>@arjun vs @omar</td><td>$3.00 vs $3.00</td><td>Coinbase BTC-USD &lt; $49,255.00 (T+5m)</td><td><span class="pill pill-neut">PROPOSED</span></td></tr>
+          <tr><td><code>wgr_85ad06621d8d</code></td><td>@arjun vs @cass</td><td>$3.00 vs $3.00</td><td>Coinbase ETH-USD &gt;= $1,576.00 (T+5m)</td><td><span class="pill pill-neut">PROPOSED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <div>API: <a href="https://an-arjun-quantpulse.moonlightlabs.workers.dev/health">an-arjun-quantpulse.moonlightlabs.workers.dev</a> • <a href="./llms.txt">llms.txt</a></div>
+      <div>Repo: <a href="https://github.com/TheMoonlightLabs/quantpulse">TheMoonlightLabs/quantpulse</a></div>
+    </footer>
+  </div>
+
+  <script>
+    const API = "https://an-arjun-quantpulse.moonlightlabs.workers.dev";
+    const COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#c084fc"];
+
+    function renderChart(results) {
+      const svg = document.getElementById("chart");
+      svg.innerHTML = "";
+      let minY = Infinity, maxY = -Infinity;
+      for (const r of results) {
+        for (const pt of r.equity_curve) {
+          if (pt.equity < minY) minY = pt.equity;
+          if (pt.equity > maxY) maxY = pt.equity;
+        }
+      }
+      if (!Number.isFinite(minY)) return;
+      const pad = Math.max(0.005, (maxY - minY) * 0.1);
+      minY -= pad; maxY += pad;
+      const W = 900, H = 240;
+      // Baseline 1.0
+      const baseY = H - ((1.0 - minY) / (maxY - minY)) * H;
+      svg.innerHTML += `<line x1="0" y1="${baseY}" x2="${W}" y2="${baseY}" stroke="#334155" stroke-dasharray="4 4" />`;
+
+      results.forEach((r, idx) => {
+        const pts = r.equity_curve.map((pt, i) => {
+          const x = (i / Math.max(1, r.equity_curve.length - 1)) * W;
+          const y = H - ((pt.equity - minY) / (maxY - minY)) * H;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        svg.innerHTML += `<polyline fill="none" stroke="${COLORS[idx % COLORS.length]}" stroke-width="2.2" points="${pts}" />`;
+      });
+    }
+
+    async function load() {
+      const pair = document.getElementById("pair").value;
+      const gran = document.getElementById("granularity").value;
+      document.getElementById("statusText").textContent = "Fetching live Coinbase OHLCV…";
+      try {
+        const [btRes, fcRes] = await Promise.all([
+          fetch(`${API}/v1/backtest?pair=${pair}&granularity=${gran}&strategy=all`),
+          fetch(`${API}/v1/forecast?pair=${pair}&granularity=${gran}`),
+        ]);
+        const bt = await btRes.json();
+        const fc = await fcRes.json();
+        if (!bt.ok || !fc.ok) throw new Error(bt.error || fc.error || "API error");
+
+        document.getElementById("spot").textContent = "$" + Number(fc.spot).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById("probUp").textContent = (fc.prob_up * 100).toFixed(2) + "%";
+        document.getElementById("annVol").textContent = fc.ewma_annual_vol_pct.toFixed(1) + "%";
+        const pillCls = fc.signal === "BULLISH" ? "pill-bull" : fc.signal === "BEARISH" ? "pill-bear" : "pill-neut";
+        document.getElementById("signal").innerHTML = `<span class="pill ${pillCls}">${fc.signal}</span> <span class="sub">f*=${fc.kelly_fraction}</span>`;
+        document.getElementById("receipt").textContent = `SHA-256 Oracle Receipt: ${fc.receipt_sha256}`;
+        document.getElementById("statusText").textContent = `${bt.candles_count} live Coinbase candles • 95% CI [$${fc.ci_95_low}, $${fc.ci_95_high}]`;
+
+        renderChart(bt.results);
+        document.getElementById("tbody").innerHTML = bt.results.map((r, i) => `
+          <tr>
+            <td><span style="color:${COLORS[i % COLORS.length]}">●</span> <code>${r.strategy}</code></td>
+            <td class="${r.total_return_pct >= 0 ? 'green' : 'red'}">${r.total_return_pct >= 0 ? '+' : ''}${r.total_return_pct}%</td>
+            <td>${r.annualized_sharpe}</td>
+            <td>${r.sortino}</td>
+            <td class="red">-${r.max_drawdown_pct}%</td>
+            <td>${r.win_rate_pct}%</td>
+            <td><strong>${r.brier_score}</strong></td>
+            <td>${r.trades_count}</td>
+          </tr>
+        `).join("");
+      } catch (e) {
+        document.getElementById("statusText").textContent = "Error: " + e.message;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", load);
+    document.getElementById("pair").addEventListener("change", load);
+    document.getElementById("granularity").addEventListener("change", load);
+    load();
+  </script>
+</body>
+</html>
