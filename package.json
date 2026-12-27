@@ -1,0 +1,27 @@
+{
+  "name": "quantpulse",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Zero-dependency empirical quantitative forecasting and backtesting engine with Cloudflare Worker API and interactive terminal dashboard.",
+  "main": "./src/engine.mjs",
+  "exports": {
+    ".": "./src/engine.mjs",
+    "./worker": "./worker.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "quantitative-finance",
+    "backtesting",
+    "forecasting",
+    "kalman-filter",
+    "ewma",
+    "brier-score",
+    "cloudflare-workers"
+  ],
+  "license": "MIT"
+}
